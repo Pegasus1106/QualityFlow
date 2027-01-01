@@ -211,14 +211,6 @@ docs/                Architecture, ADRs, data card, model report, security, runb
 
 Threat model: [docs/threat-model.md](docs/threat-model.md) · policy: [docs/security.md](docs/security.md)
 
-## Limitations
-
-- AI4I 2020 is synthetic and not longitudinal; simulated device IDs are not independent experimental units.
-- The delivery guarantee is at-least-once with idempotent stored predictions, not end-to-end exactly-once.
-- Single PostgreSQL instance, single Kafka broker (replication factor 1), single host: no high availability.
-- The locked test split has not been evaluated yet; it is reserved for a reviewed final decision.
-- The demo assistant is a deterministic, clearly labeled rules provider; the Bedrock adapter has not been run live.
-- The AWS session ran on a Free-plan account (`m7i-flex.large`, 8 GiB) rather than the planned `t3a.xlarge`.
 
 ## Documentation
 
