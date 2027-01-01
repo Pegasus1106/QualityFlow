@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qualityflow.example/schemas/scoring_envelope.v1.json",
+  "title": "ScoringEnvelope v1 (internal Kafka message)",
+  "description": "Written only by the outbox relay. Workers verify every field against committed database records before scoring; a mismatch is quarantined. No outcome label is ever present.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["envelope_version", "message_id", "tenant_id", "event_id", "payload_hash", "processing_run_id", "assignment_id", "model_version_id", "policy_generation"],
+  "properties": {
+    "envelope_version": { "const": 1 },
+    "message_id": { "type": "string", "format": "uuid" },
+    "tenant_id": { "type": "string", "format": "uuid" },
+    "event_id": { "type": "string", "format": "uuid" },
+    "payload_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "processing_run_id": { "type": "string", "format": "uuid" },
+    "assignment_id": { "type": "string", "format": "uuid" },
+    "model_version_id": { "type": "string", "format": "uuid" },
+    "policy_generation": { "type": "integer", "minimum": 0 }
+  }
+}

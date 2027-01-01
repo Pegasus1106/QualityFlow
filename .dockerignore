@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+.artifacts
+data/raw
+apps/web/dist
+*.zip
+.venv
+infra/terraform/**/.terraform

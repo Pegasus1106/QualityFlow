@@ -1,0 +1,118 @@
+# Core profile: PostgreSQL, migrations, API, jobs worker, direct dispatcher (no Kafka), web UI.
+# All published ports bind to 127.0.0.1. Secrets below are local-only defaults; override via .env.
+name: qualityflow
+
+x-py: &py
+  image: qualityflow/python:${QF_IMAGE_TAG:-dev}
+  build:
+    context: ../..
+    dockerfile: deploy/docker/python.Dockerfile
+    args:
+      QF_CODE_VERSION: ${QF_CODE_VERSION:-}
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  environment: &pyenv
+    QF_ENV: ${QF_ENV:-local}
+    QF_DATABASE_URL: postgresql+psycopg://qf_app:${QF_APP_PASSWORD:-qf_app_local}@postgres:5432/qualityflow
+    QF_WORKER_DATABASE_URL: postgresql+psycopg://qf_worker:${QF_WORKER_PASSWORD:-qf_worker_local}@postgres:5432/qualityflow
+    QF_JWT_SECRET: ${QF_JWT_SECRET:-local-dev-only-change-me-0123456789abcdef}
+    QF_ARTIFACT_ROOT: /data/artifacts
+    QF_ARTIFACT_BACKEND: ${QF_ARTIFACT_BACKEND:-local}
+    QF_ARTIFACT_S3_BUCKET: ${QF_ARTIFACT_S3_BUCKET:-}
+    QF_ARTIFACT_S3_PREFIX: ${QF_ARTIFACT_S3_PREFIX:-qualityflow}
+    AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+    QF_DELIVERY_MODE: ${QF_DELIVERY_MODE:-direct}
+    QF_KAFKA_BOOTSTRAP: kafka:9092
+    QF_MLFLOW_TRACKING_URI: ${QF_MLFLOW_TRACKING_URI:-}
+    QF_OTEL_ENDPOINT: ${QF_OTEL_ENDPOINT:-}
+    QF_PAID_LLM_ENABLED: "false"
+    QF_DEMO_FAULTS_ENABLED: ${QF_DEMO_FAULTS_ENABLED:-true}
+  volumes:
+    - artifacts:/data/artifacts
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:17.12-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${QF_POSTGRES_PASSWORD:-postgres_local}
+      POSTGRES_DB: postgres
+      QF_OWNER_PASSWORD: ${QF_OWNER_PASSWORD:-qf_owner_local}
+      QF_APP_PASSWORD: ${QF_APP_PASSWORD:-qf_app_local}
+      QF_WORKER_PASSWORD: ${QF_WORKER_PASSWORD:-qf_worker_local}
+      QF_MLFLOW_DB_PASSWORD: ${QF_MLFLOW_DB_PASSWORD:-mlflow_local}
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=80", "-c", "work_mem=8MB",
+              "-c", "log_min_duration_statement=500", "-c", "shared_preload_libraries=pg_stat_statements"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../db/init:/docker-entrypoint-initdb.d:ro
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d qualityflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    deploy: { resources: { limits: { memory: 1536m } } }
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  migrate:
+    <<: *py
+    restart: "no"
+    environment:
+      <<: *pyenv
+      QF_MIGRATION_DATABASE_URL: postgresql+psycopg://qf_owner:${QF_OWNER_PASSWORD:-qf_owner_local}@postgres:5432/qualityflow
+    command: ["alembic", "-c", "db/alembic.ini", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes: []
+
+  api:
+    <<: *py
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      <<: *pyenv
+      QF_SERVICE_NAME: qf-api
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy: { resources: { limits: { memory: 768m } } }
+
+  jobs:
+    <<: *py
+    command: ["python", "-m", "qf_worker.jobs_worker"]
+    environment:
+      <<: *pyenv
+      QF_SERVICE_NAME: qf-jobs
+    deploy: { resources: { limits: { memory: 2g, cpus: "2" } } }
+
+  relay:
+    <<: *py
+    command: ["python", "-m", "qf_worker.relay"]
+    environment:
+      <<: *pyenv
+      QF_SERVICE_NAME: qf-relay
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  web:
+    image: qualityflow/web:${QF_IMAGE_TAG:-dev}
+    build:
+      context: ../../apps/web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports: ["127.0.0.1:${QF_WEB_PORT:-5173}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 128m } } }
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+volumes:
+  pgdata:
+  artifacts:

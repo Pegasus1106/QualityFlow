@@ -1,0 +1,16 @@
+PASS API ready
+PASS login engineer
+PASS login viewer
+PASS login other_engineer
+PASS event accepted with receipt
+     model logreg:v1 gen 1 cohort champion trace b9852185a7214c47abfeaeddec0a3d24
+PASS receipt processed
+     score 0.0723 e2e 376 ms
+PASS duplicate returns original receipt
+PASS changed content under same ID is 409
+PASS invalid event rejected with details
+PASS viewer cannot submit
+PASS other tenant cannot read receipt
+PASS overview available
+     reconciliation: events=1 receipts={'processed': 1} dlq=0 backlog=0 delivery=kafka
+SMOKE OK

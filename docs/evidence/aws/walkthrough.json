@@ -1,0 +1,88 @@
+{
+  "measured_at": "2027-01-01T08:13:36Z",
+  "timeline": [
+    {
+      "t_s": 0.6,
+      "step": "compared",
+      "baseline": "inconclusive",
+      "candidate": "pass",
+      "candidate_pr_auc": 0.7171368539505972,
+      "baseline_pr_auc": 0.40220546716751726
+    },
+    {
+      "t_s": 0.7,
+      "step": "canary proposed",
+      "proposal": "b30e4c8f-ec25-4048-82a2-f7f59ea0c9d2",
+      "digest": "d5e8b9299a60fa7c"
+    },
+    {
+      "t_s": 1.3,
+      "step": "canary active",
+      "generation": 2
+    },
+    {
+      "t_s": 1.6,
+      "step": "stale approval rejected",
+      "message": "Policy generation is 2, approval expected 1. Create a new proposal against the current policy."
+    },
+    {
+      "t_s": 28.7,
+      "step": "traffic before fault",
+      "events": 300,
+      "candidate": 24
+    },
+    {
+      "t_s": 28.8,
+      "step": "DEMO FAULT injected",
+      "latency_ms": 700,
+      "error_rate": 0.3
+    },
+    {
+      "t_s": 66.5,
+      "step": "incident opened by detector",
+      "incident": "7fd16455-7e5e-48ed-8f8e-bd0dc07dc9e5",
+      "title": "Candidate regression (error_rate, latency) in generation 2"
+    },
+    {
+      "t_s": 67.8,
+      "step": "investigation",
+      "provider": "fixture",
+      "is_fixture": true,
+      "summary": "Candidate regression detected from operational metrics; a rollback draft awaits review.",
+      "tools": [
+        "get_incident",
+        "get_service_health",
+        "get_release_history",
+        "get_recent_errors",
+        "search_runbooks",
+        "get_evaluation",
+        "propose_rollback"
+      ],
+      "denied": 0,
+      "missing": [
+        "labels: only 0% of recent predictions have arrived labels, so no quality claim is made"
+      ]
+    },
+    {
+      "t_s": 68.1,
+      "step": "rollback active",
+      "generation": 3
+    },
+    {
+      "t_s": 72.8,
+      "step": "recovered",
+      "new_events": 50,
+      "preserved_assignment": "8606ca3f-845a-4e8b-bb2c-58a43c550ef6"
+    },
+    {
+      "t_s": 72.9,
+      "step": "overview",
+      "receipts": {
+        "failed": 9,
+        "processed": 742
+      },
+      "dlq": 9,
+      "backlog": 0
+    }
+  ]
+}

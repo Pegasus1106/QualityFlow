@@ -1,0 +1,43 @@
+{
+  "workload": {
+    "offered_rate_per_s": 10.0,
+    "duration_s": 300,
+    "concurrency": 20,
+    "offered": 3000,
+    "actual_offer_seconds": 299.91,
+    "event_bytes_approx": 330
+  },
+  "host": {
+    "platform": "Linux-7.0.12-linuxkit-aarch64-with-glibc2.41",
+    "python": "3.12.16",
+    "note": "Client and stack on the same Docker host; record Docker CPU/memory limits alongside."
+  },
+  "accepted": 3000,
+  "rejected": {},
+  "processed": 3000,
+  "intervention_required": 0,
+  "outstanding_after_wait": 0,
+  "drain_wait_s": 4.8,
+  "api_acceptance_ms": {
+    "p50": 9.257292000256712,
+    "p95": 14.912040999661258,
+    "p99": 17.793291000089084,
+    "mean": 9.536078660005842
+  },
+  "end_to_end_ms": {
+    "p50": 117.887,
+    "p95": 220.761,
+    "p99": 594.269,
+    "max": 820.121
+  },
+  "delivery_mode": "kafka",
+  "backlog_after": {
+    "pending": 0,
+    "oldest_age_s": 0.0,
+    "level": "ok",
+    "warning_pending": 1000,
+    "stop_pending": 10000,
+    "warning_age_s": 60
+  },
+  "measured_at": "2027-01-01T06:48:21Z"
+}

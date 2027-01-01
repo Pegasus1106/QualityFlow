@@ -1,0 +1,14 @@
+# Rendered by Ansible. Pins images by digest and moves state to the encrypted data volume.
+services:
+  migrate: { image: "{{ qf_ecr_registry }}/qualityflow/python@{{ qf_images.python }}" }
+  api: { image: "{{ qf_ecr_registry }}/qualityflow/python@{{ qf_images.python }}" }
+  jobs: { image: "{{ qf_ecr_registry }}/qualityflow/python@{{ qf_images.python }}" }
+  relay: { image: "{{ qf_ecr_registry }}/qualityflow/python@{{ qf_images.python }}" }
+  scorer: { image: "{{ qf_ecr_registry }}/qualityflow/python@{{ qf_images.python }}" }
+  web:
+    image: "{{ qf_ecr_registry }}/qualityflow/web@{{ qf_images.web }}"
+    ports: !override ["127.0.0.1:8080:8080"]
+  postgres:
+    ports: !reset []
+volumes:
+  pgdata: { driver: local, driver_opts: { type: none, o: bind, device: "{{ qf_data_mount }}/pgdata" } }

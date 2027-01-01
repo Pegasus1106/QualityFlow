@@ -1,0 +1,4 @@
+- name: Restart qualityflow
+  ansible.builtin.systemd_service:
+    name: qualityflow
+    state: restarted

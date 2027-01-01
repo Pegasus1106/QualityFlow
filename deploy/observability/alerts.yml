@@ -1,0 +1,42 @@
+# Thresholds from doc 05 §5. Each alert needs minimum volume and handles absent telemetry explicitly.
+groups:
+  - name: qualityflow
+    rules:
+      - alert: OutboxOldestPendingHigh
+        expr: max(qf_outbox_oldest_age_seconds) > 60
+        for: 2m
+        labels: { severity: warning, runbook: RB-01 }
+        annotations: { summary: "Oldest undelivered event older than 60 s for 2 min" }
+      - alert: OutboxPendingWarning
+        expr: max(qf_outbox_pending) >= 1000
+        for: 1m
+        labels: { severity: warning, runbook: RB-01 }
+      - alert: ConsumerLagGrowing
+        expr: sum(delta(qf_consumer_lag_messages[5m])) > 0 and sum(qf_consumer_lag_messages) > 100
+        for: 5m
+        labels: { severity: warning, runbook: RB-01 }
+      - alert: NoScoringProgressWithBacklog
+        expr: sum(rate(qf_scored_total{outcome="scored"}[5m])) == 0 and max(qf_outbox_pending) > 0
+        for: 5m
+        labels: { severity: critical, runbook: RB-01 }
+      - alert: ScoringErrorRateHigh
+        expr: |
+          (sum(rate(qf_scored_total{outcome="failed"}[5m])) / sum(rate(qf_scored_total[5m])) > 0.01)
+          and sum(increase(qf_scored_total[5m])) > 20
+        for: 1m
+        labels: { severity: critical, runbook: RB-02 }
+      - alert: JobLeaseLost
+        expr: increase(qf_job_lease_lost_total[10m]) > 0
+        labels: { severity: warning }
+      - alert: UnauthorizedAssistantToolAttempt
+        expr: increase(qf_assistant_tool_denied_total[10m]) > 0
+        labels: { severity: warning }
+      # Absent telemetry during an intentional demo must not look healthy.
+      - alert: ScorerTelemetryAbsentDuringDemo
+        expr: absent(up{job="scorer"} == 1) and on() max(qf_demo_active) == 1
+        for: 2m
+        labels: { severity: critical }
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels: { severity: warning }

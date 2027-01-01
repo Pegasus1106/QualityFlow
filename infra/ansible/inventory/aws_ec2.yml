@@ -1,0 +1,13 @@
+# Dynamic inventory: only the tagged QualityFlow demo host. Connection is SSM (no SSH, no inbound ports).
+plugin: amazon.aws.aws_ec2
+regions: [us-east-1]
+filters:
+  tag:Project: QualityFlow
+  tag:Environment: demo
+  instance-state-name: running
+hostnames: [instance-id]
+compose:
+  ansible_host: instance_id
+keyed_groups:
+  - key: tags.Environment
+    prefix: env

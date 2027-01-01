@@ -1,0 +1,77 @@
+{
+  "measured_at": "2027-01-01T08:15:20Z",
+  "passed": 5,
+  "total": 5,
+  "results": [
+    {
+      "accepted": 20,
+      "processed": 20,
+      "dead_lettered": 0,
+      "outstanding": 0,
+      "duplicate_prediction_keys": 0,
+      "accounted": true,
+      "pass": true,
+      "receipt_after_restart": true,
+      "rejected": {},
+      "id": "F02",
+      "description": "API restart after commit; receipts survive and retries return originals",
+      "seconds": 2.6
+    },
+    {
+      "accepted": 25,
+      "processed": 25,
+      "dead_lettered": 0,
+      "outstanding": 0,
+      "duplicate_prediction_keys": 0,
+      "accounted": true,
+      "pass": true,
+      "offered": 25,
+      "id": "F03",
+      "description": "Kill relay mid-stream; republish tolerated, predictions unique",
+      "seconds": 5.9
+    },
+    {
+      "accepted": 30,
+      "processed": 30,
+      "dead_lettered": 0,
+      "outstanding": 0,
+      "duplicate_prediction_keys": 0,
+      "accounted": true,
+      "pass": true,
+      "accepted_while_broker_down": 30,
+      "pending_while_down": 30,
+      "id": "F04",
+      "description": "Stop Kafka while accepting; outbox grows then drains",
+      "seconds": 10.1
+    },
+    {
+      "accepted": 80,
+      "processed": 80,
+      "dead_lettered": 0,
+      "outstanding": 0,
+      "duplicate_prediction_keys": 0,
+      "accounted": true,
+      "pass": true,
+      "offered": 80,
+      "id": "F05/F06",
+      "description": "Kill scorer mid-stream; redelivery is idempotent",
+      "seconds": 32.5
+    },
+    {
+      "accepted": 30,
+      "processed": 30,
+      "dead_lettered": 0,
+      "outstanding": 0,
+      "duplicate_prediction_keys": 0,
+      "accounted": true,
+      "pass": true,
+      "accept_during_db_outage_status": 503,
+      "no_202_while_db_down": true,
+      "offered": 30,
+      "id": "F07",
+      "description": "Stop PostgreSQL during scoring; no 202 while down, offsets held, recovery",
+      "seconds": 16.0
+    }
+  ],
+  "environment": "AWS us-east-1, m7i-flex.large, single host"
+}

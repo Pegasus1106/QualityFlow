@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qualityflow.example/schemas/reading_event.v1.json",
+  "title": "ReadingEvent v1",
+  "description": "Client-submitted simulated machine reading. Tenant, acceptance time, hashes, processing run, policy generation and model version are server-derived and MUST NOT be supplied by the client. Numeric bounds are broad engineering plausibility limits, not the training distribution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "device_id", "observed_at", "features"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "event_id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+    "device_id": { "type": "string", "pattern": "^sim-device-[0-9]{4}$", "description": "Simulated device identifier." },
+    "observed_at": { "type": "string", "format": "date-time", "description": "Simulated event time (UTC, RFC 3339)." },
+    "dataset_version": { "type": "string", "maxLength": 64 },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "air_temperature_k", "process_temperature_k", "rotational_speed_rpm", "torque_nm", "tool_wear_min"],
+      "properties": {
+        "type": { "enum": ["L", "M", "H"] },
+        "air_temperature_k": { "type": "number", "minimum": 250, "maximum": 350 },
+        "process_temperature_k": { "type": "number", "minimum": 250, "maximum": 400 },
+        "rotational_speed_rpm": { "type": "number", "minimum": 0, "maximum": 5000 },
+        "torque_nm": { "type": "number", "minimum": 0, "maximum": 200 },
+        "tool_wear_min": { "type": "number", "minimum": 0, "maximum": 1000 }
+      }
+    }
+  }
+}

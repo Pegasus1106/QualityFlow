@@ -1,0 +1,191 @@
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: The 'tags' host variable is deprecated. Use 'ec2_tags' instead. This feature will be removed from collection 'amazon.aws' in a release after 2026-12-01.
+[WARNING]: Found variable using reserved name 'tags'.
+Origin: <unknown>
+
+tags
+
+
+PLAY [Configure the QualityFlow lab host] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [<instance-id>]
+
+TASK [base : Install base packages] ********************************************
+ok: [<instance-id>]
+
+TASK [base : Time synchronisation] *********************************************
+ok: [<instance-id>]
+
+TASK [base : SSM agent running] ************************************************
+ok: [<instance-id>]
+
+TASK [base : Service account] **************************************************
+ok: [<instance-id>]
+
+TASK [base : Data filesystem present] ******************************************
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /repo/infra/ansible/roles/base/tasks/main.yml:29:9
+
+27     fstype: xfs
+28     dev: "{{ qf_data_device }}"
+29   when: ansible_devices[qf_data_device | basename] is defined
+           ^ column 9
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+ok: [<instance-id>]
+
+TASK [base : Data volume mounted] **********************************************
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /repo/infra/ansible/roles/base/tasks/main.yml:38:9
+
+36     opts: defaults,nofail,noatime
+37     state: mounted
+38   when: ansible_devices[qf_data_device | basename] is defined
+           ^ column 9
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+ok: [<instance-id>]
+
+TASK [base : Restricted directories] *******************************************
+ok: [<instance-id>] => (item={'path': '/opt/qualityflow', 'mode': '0751'})
+ok: [<instance-id>] => (item={'path': '/opt/qualityflow/secrets', 'mode': '0750'})
+ok: [<instance-id>] => (item={'path': '/srv/qualityflow', 'mode': '0750'})
+ok: [<instance-id>] => (item={'path': '/srv/qualityflow/backups', 'mode': '0750'})
+ok: [<instance-id>] => (item={'path': '/opt/qualityflow/deploy/compose', 'mode': '0750'})
+ok: [<instance-id>] => (item={'path': '/opt/qualityflow/deploy/scripts', 'mode': '0750'})
+ok: [<instance-id>] => (item={'path': '/opt/qualityflow/db', 'mode': '0755'})
+ok: [<instance-id>] => (item={'path': '/opt/qualityflow/db/init', 'mode': '0755'})
+
+TASK [base : PostgreSQL data directory exists (ownership is managed by the postgres container, not Ansible)] ***
+ok: [<instance-id>]
+
+TASK [base : Journald drop-in directory] ***************************************
+ok: [<instance-id>]
+
+TASK [base : Journald size limit] **********************************************
+ok: [<instance-id>]
+
+TASK [container_runtime : Docker engine] ***************************************
+ok: [<instance-id>]
+
+TASK [container_runtime : Docker daemon limits (log rotation; data on the application volume)] ***
+ok: [<instance-id>]
+
+TASK [container_runtime : Compose plugin directory] ****************************
+ok: [<instance-id>]
+
+TASK [container_runtime : Pinned Docker Compose plugin] ************************
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /repo/infra/ansible/roles/container_runtime/tasks/main.yml:24:15
+
+22     dest: /usr/local/lib/docker/cli-plugins/docker-compose
+23     mode: "0755"
+24     checksum: "sha256:https://github.com/docker/compose/releases/download/v{{ qf_docker_compose_plugin_version }}/...
+                 ^ column 15
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /repo/infra/ansible/roles/container_runtime/tasks/main.yml:21:10
+
+19 - name: Pinned Docker Compose plugin
+20   ansible.builtin.get_url:
+21     url: "https://github.com/docker/compose/releases/download/v{{ qf_docker_compose_plugin_version }}/docker-compo...
+            ^ column 10
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+ok: [<instance-id>]
+
+TASK [container_runtime : Docker enabled] **************************************
+ok: [<instance-id>]
+
+TASK [qualityflow_config : Refuse to deploy without immutable image digests] ***
+ok: [<instance-id>] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [qualityflow_config : Versioned non-secret configuration] *****************
+ok: [<instance-id>] => (item={'src': 'compose.aws.yaml.j2', 'dest': 'compose.aws.yaml'})
+ok: [<instance-id>] => (item={'src': 'qualityflow.env.j2', 'dest': 'qualityflow.env'})
+
+TASK [qualityflow_config : Repository compose and config files] ****************
+ok: [<instance-id>] => (item={'path': 'deploy/compose/compose.yaml', 'mode': '0640'})
+ok: [<instance-id>] => (item={'path': 'deploy/compose/compose.streaming.yaml', 'mode': '0640'})
+ok: [<instance-id>] => (item={'path': 'db/init/00-roles.sh', 'mode': '0755'})
+
+TASK [qualityflow_config : Operational scripts] ********************************
+ok: [<instance-id>] => (item=backup.sh)
+ok: [<instance-id>] => (item=restore-check.sh)
+
+TASK [qualityflow_config : ECR login for image pulls (token valid 12 h; re-run before long sessions)] ***
+ok: [<instance-id>]
+
+TASK [qualityflow_config : Systemd unit] ***************************************
+ok: [<instance-id>]
+
+TASK [qualityflow_config : Enable unit] ****************************************
+ok: [<instance-id>]
+
+TASK [qualityflow_secrets : Secret fetch script] *******************************
+ok: [<instance-id>]
+
+TASK [qualityflow_secrets : Fetch runtime secrets on the host] *****************
+ok: [<instance-id>]
+
+TASK [qualityflow_backup : Backup script] **************************************
+ok: [<instance-id>]
+
+TASK [qualityflow_backup : Backup service and timer] ***************************
+ok: [<instance-id>] => (item=qf-backup.service)
+ok: [<instance-id>] => (item=qf-backup.timer)
+
+TASK [qualityflow_backup : Timer enabled] **************************************
+ok: [<instance-id>]
+
+TASK [Apply pending restarts before verification] ******************************
+
+TASK [QualityFlow stack running] ***********************************************
+ok: [<instance-id>]
+
+TASK [Verify] ******************************************************************
+included: qualityflow_verify for <instance-id>
+
+TASK [qualityflow_verify : API readiness] **************************************
+ok: [<instance-id>]
+
+TASK [qualityflow_verify : Listening sockets] **********************************
+ok: [<instance-id>]
+
+TASK [qualityflow_verify : No application/broker/database port on a non-loopback address] ***
+ok: [<instance-id>] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [qualityflow_verify : Disk headroom] **************************************
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /repo/infra/ansible/roles/qualityflow_verify/tasks/main.yml:27:11
+
+25 - name: Disk headroom
+26   ansible.builtin.assert:
+27     that: >-
+             ^ column 11
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+ok: [<instance-id>] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [qualityflow_verify : Running API image is the release digest] ************
+ok: [<instance-id>]
+
+PLAY RECAP *********************************************************************
+<instance-id>        : ok=35   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

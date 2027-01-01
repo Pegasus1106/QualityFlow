@@ -1,0 +1,92 @@
+# Streaming profile: single-broker KRaft Kafka, topic bootstrap, Kafka-mode relay, scoring consumer.
+# Replication factor 1: no broker redundancy or disk-loss guarantee (lab only).
+services:
+  kafka:
+    image: apache/kafka:4.3.2
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:59092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:59092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx1g"
+      CLUSTER_ID: qf-lab-kraft-cluster-01
+    ports: ["127.0.0.1:59092:59092"]
+    volumes: [kafkadata:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    deploy: { resources: { limits: { memory: 2g } } }
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  kafka-init:
+    image: apache/kafka:4.3.2
+    restart: "no"
+    depends_on: { kafka: { condition: service_healthy } }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        B=/opt/kafka/bin/kafka-topics.sh
+        # 24 h / 1 GiB per partition for raw readings; smaller DLQ allocation (doc 02 §5).
+        $$B --bootstrap-server kafka:9092 --create --if-not-exists --topic qualityflow.readings.v1 --partitions 3 \
+          --replication-factor 1 --config min.insync.replicas=1 --config retention.ms=86400000 \
+          --config retention.bytes=1073741824
+        $$B --bootstrap-server kafka:9092 --create --if-not-exists --topic qualityflow.readings.dlq.v1 --partitions 1 \
+          --replication-factor 1 --config retention.ms=604800000 --config retention.bytes=268435456
+        $$B --bootstrap-server kafka:9092 --describe --topic qualityflow.readings.v1
+
+  relay:
+    environment:
+      QF_DELIVERY_MODE: kafka
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+
+  scorer:
+    image: qualityflow/python:${QF_IMAGE_TAG:-dev}
+    restart: unless-stopped
+    command: ["python", "-m", "qf_worker.scorer"]
+    environment:
+      QF_ENV: ${QF_ENV:-local}
+      QF_WORKER_DATABASE_URL: postgresql+psycopg://qf_worker:${QF_WORKER_PASSWORD:-qf_worker_local}@postgres:5432/qualityflow
+      QF_DATABASE_URL: postgresql+psycopg://qf_app:${QF_APP_PASSWORD:-qf_app_local}@postgres:5432/qualityflow
+      QF_ARTIFACT_ROOT: /data/artifacts
+      QF_ARTIFACT_BACKEND: ${QF_ARTIFACT_BACKEND:-local}
+      QF_ARTIFACT_S3_BUCKET: ${QF_ARTIFACT_S3_BUCKET:-}
+      QF_ARTIFACT_S3_PREFIX: ${QF_ARTIFACT_S3_PREFIX:-qualityflow}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      QF_DELIVERY_MODE: kafka
+      QF_KAFKA_BOOTSTRAP: kafka:9092
+      QF_OTEL_ENDPOINT: ${QF_OTEL_ENDPOINT:-}
+      QF_SERVICE_NAME: qf-scorer
+      QF_JWT_SECRET: ${QF_JWT_SECRET:-local-dev-only-change-me-0123456789abcdef}
+      QF_DEMO_FAULTS_ENABLED: ${QF_DEMO_FAULTS_ENABLED:-true}
+    volumes: [artifacts:/data/artifacts]
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+    deploy: { resources: { limits: { memory: 512m } } }
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  jobs:
+    environment:
+      QF_DELIVERY_MODE: kafka
+
+  api:
+    environment:
+      QF_DELIVERY_MODE: kafka
+
+volumes:
+  kafkadata:

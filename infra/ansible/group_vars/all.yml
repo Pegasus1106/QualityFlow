@@ -1,0 +1,23 @@
+ansible_connection: amazon.aws.aws_ssm
+ansible_aws_ssm_region: us-east-1
+# Separate NON-versioned staging bucket from Terraform output ssm_staging_bucket (doc 06 §3).
+ansible_aws_ssm_bucket_name: "{{ lookup('env', 'QF_SSM_STAGING_BUCKET') }}"
+ansible_python_interpreter: /usr/bin/python3
+
+qf_user: qualityflow
+qf_root: /opt/qualityflow
+qf_data_mount: /srv/qualityflow
+qf_data_device: /dev/nvme1n1
+qf_env: demo  # enables labeled demo faults; non-default secrets are enforced for this env
+qf_region: us-east-1
+qf_param_path: /qualityflow/demo/
+qf_artifacts_bucket: "{{ lookup('env', 'QF_ARTIFACTS_BUCKET') }}"
+qf_ecr_registry: "{{ lookup('env', 'QF_ECR_REGISTRY') }}"
+# Immutable image digests come from the release manifest; tags alone are never deployed.
+qf_images:
+  python: "{{ lookup('env', 'QF_PYTHON_IMAGE_DIGEST') }}"
+  web: "{{ lookup('env', 'QF_WEB_IMAGE_DIGEST') }}"
+  mlflow: "{{ lookup('env', 'QF_MLFLOW_IMAGE_DIGEST') }}"
+qf_docker_compose_plugin_version: "5.8.1"
+qf_backup_oncalendar: "*-*-* 22:30:00"
+qf_min_free_disk_pct: 20

@@ -1,0 +1,17 @@
+[Unit]
+Description=QualityFlow lab stack (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+WorkingDirectory={{ qf_root }}
+EnvironmentFile={{ qf_root }}/qualityflow.env
+EnvironmentFile={{ qf_root }}/secrets/runtime.env
+ExecStart=/usr/bin/docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.streaming.yaml -f compose.aws.yaml up -d --wait
+ExecStop=/usr/bin/docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.streaming.yaml -f compose.aws.yaml stop
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

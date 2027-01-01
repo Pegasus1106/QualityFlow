@@ -1,0 +1,73 @@
+- name: Install base packages
+  ansible.builtin.dnf:
+    name: [chrony, python3, python3-pip, jq, tar, gzip, awscli-2, logrotate, iproute]
+    state: present
+
+- name: Time synchronisation
+  ansible.builtin.systemd_service:
+    name: chronyd
+    state: started
+    enabled: true
+
+- name: SSM agent running
+  ansible.builtin.systemd_service:
+    name: amazon-ssm-agent
+    state: started
+    enabled: true
+
+- name: Service account
+  ansible.builtin.user:
+    name: "{{ qf_user }}"
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+
+- name: Data filesystem present
+  community.general.filesystem:
+    fstype: xfs
+    dev: "{{ qf_data_device }}"
+  when: ansible_devices[qf_data_device | basename] is defined
+
+- name: Data volume mounted
+  ansible.posix.mount:
+    path: "{{ qf_data_mount }}"
+    src: "{{ qf_data_device }}"
+    fstype: xfs
+    opts: defaults,nofail,noatime
+    state: mounted
+  when: ansible_devices[qf_data_device | basename] is defined
+
+- name: Restricted directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: "{{ qf_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ qf_root }}", mode: "0751" }
+    - { path: "{{ qf_root }}/secrets", mode: "0750" }
+    - { path: "{{ qf_data_mount }}", mode: "0750" }
+    - { path: "{{ qf_data_mount }}/backups", mode: "0750" }
+    - { path: "{{ qf_root }}/deploy/compose", mode: "0750" }
+    - { path: "{{ qf_root }}/deploy/scripts", mode: "0750" }
+    - { path: "{{ qf_root }}/db", mode: "0755" }
+    - { path: "{{ qf_root }}/db/init", mode: "0755" }  # read by the postgres container user; contains no secrets
+
+- name: PostgreSQL data directory exists (ownership is managed by the postgres container, not Ansible)
+  ansible.builtin.file:
+    path: "{{ qf_data_mount }}/pgdata"
+    state: directory
+
+- name: Journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Journald size limit
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/qualityflow.conf
+    content: "[Journal]\nSystemMaxUse=500M\n"
+    mode: "0644"
+  notify: Restart journald

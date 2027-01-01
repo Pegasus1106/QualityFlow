@@ -1,0 +1,10 @@
+#!/bin/bash
+# Bounded logical backup -> S3 (7-day lifecycle on backups/). A stopped host runs no backups.
+set -euo pipefail
+cd {{ qf_root }}
+export QF_BACKUP_DIR={{ qf_data_mount }}/backups
+export QF_BACKUP_S3_URI=s3://{{ qf_artifacts_bucket }}/backups
+export COMPOSE="docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.streaming.yaml -f compose.aws.yaml"
+./deploy/scripts/backup.sh
+# Keep only the 3 newest local copies; S3 lifecycle handles remote retention.
+ls -1dt $QF_BACKUP_DIR/*/ | tail -n +4 | xargs -r rm -rf

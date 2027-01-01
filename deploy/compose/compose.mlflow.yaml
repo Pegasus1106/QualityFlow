@@ -1,0 +1,38 @@
+# MLflow tracking + registry. Separate database and user on the same PostgreSQL server.
+# Operator-only: not an application authorization boundary (ADR-005).
+services:
+  mlflow:
+    image: qualityflow/mlflow:3.19.0
+    build:
+      context: ../..
+      dockerfile: deploy/docker/mlflow.Dockerfile
+    restart: unless-stopped
+    environment:
+      # MLflow 3.19 otherwise starts a GenAI job runner with 8 Huey consumers (~220 MB each, measured).
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000",
+              "--backend-store-uri", "postgresql+psycopg2://mlflow:${QF_MLFLOW_DB_PASSWORD:-mlflow_local}@postgres:5432/mlflow",
+              "--artifacts-destination", "/mlartifacts", "--serve-artifacts", "--workers", "1",
+              "--allowed-hosts", "mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000"]
+    ports: ["127.0.0.1:${QF_MLFLOW_PORT:-5000}:5000"]
+    volumes: [mlartifacts:/mlartifacts]
+    depends_on: { postgres: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    deploy: { resources: { limits: { memory: 1g } } }
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  jobs:
+    environment:
+      QF_MLFLOW_TRACKING_URI: http://mlflow:5000
+    depends_on:
+      mlflow: { condition: service_healthy }
+  api:
+    environment:
+      QF_MLFLOW_TRACKING_URI: http://mlflow:5000
+
+volumes:
+  mlartifacts:

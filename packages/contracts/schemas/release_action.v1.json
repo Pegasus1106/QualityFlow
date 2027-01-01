@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qualityflow.example/schemas/release_action.v1.json",
+  "title": "ReleaseAction v1 canonical content",
+  "description": "The exact content an approval binds to. The SHA-256 of its canonical JSON (sorted keys, no whitespace, UTF-8) is the approval digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action_type", "tenant_id", "expected_generation", "requested_by", "expires_at", "target"],
+  "properties": {
+    "action_type": { "enum": ["release_change", "rollback", "backfill"] },
+    "tenant_id": { "type": "string", "format": "uuid" },
+    "expected_generation": { "type": "integer", "minimum": 0 },
+    "requested_by": { "type": "string", "format": "uuid" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "reason": { "type": "string", "maxLength": 2000 },
+    "target": {
+      "type": "object",
+      "properties": {
+        "champion_version_id": { "type": "string", "format": "uuid" },
+        "champion_digest": { "type": "string" },
+        "candidate_version_id": { "type": ["string", "null"], "format": "uuid" },
+        "candidate_digest": { "type": ["string", "null"] },
+        "candidate_percent": { "type": "integer", "minimum": 0, "maximum": 50 },
+        "evaluation_id": { "type": ["string", "null"] },
+        "gate_exception_reason": { "type": ["string", "null"] },
+        "model_version_id": { "type": "string", "format": "uuid" },
+        "model_digest": { "type": "string" },
+        "source_run_id": { "type": "string", "format": "uuid" },
+        "event_limit": { "type": "integer", "minimum": 1, "maximum": 100000 }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "event_id": "6f143d4a-7803-47b5-b069-cb030bd7f841",
+  "device_id": "sim-device-0042",
+  "observed_at": "yesterday",
+  "dataset_version": "ai4i-manifest-v1",
+  "features": {
+    "type": "M",
+    "air_temperature_k": 298.1,
+    "process_temperature_k": 308.6,
+    "rotational_speed_rpm": 1551,
+    "torque_nm": 42.8,
+    "tool_wear_min": 0
+  }
+}

@@ -1,0 +1,61 @@
+- name: Refuse to deploy without immutable image digests
+  ansible.builtin.assert:
+    that:
+      - qf_images.python is match('^sha256:[0-9a-f]{64}$')
+      - qf_images.web is match('^sha256:[0-9a-f]{64}$')
+    fail_msg: "Set QF_PYTHON_IMAGE_DIGEST / QF_WEB_IMAGE_DIGEST from the release manifest; tags are not deployed."
+
+- name: Versioned non-secret configuration
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ qf_root }}/{{ item.dest }}"
+    owner: root
+    group: "{{ qf_user }}"
+    mode: "0640"
+  loop:
+    - { src: compose.aws.yaml.j2, dest: compose.aws.yaml }
+    - { src: qualityflow.env.j2, dest: qualityflow.env }
+  notify: Restart qualityflow
+
+- name: Repository compose and config files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../{{ item.path }}"
+    dest: "{{ qf_root }}/{{ item.path }}"
+    owner: root
+    group: "{{ qf_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: deploy/compose/compose.yaml, mode: "0640" }
+    - { path: deploy/compose/compose.streaming.yaml, mode: "0640" }
+    - { path: db/init/00-roles.sh, mode: "0755" }
+  notify: Restart qualityflow
+
+- name: Operational scripts
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/scripts/{{ item }}"
+    dest: "{{ qf_root }}/deploy/scripts/{{ item }}"
+    owner: root
+    group: "{{ qf_user }}"
+    mode: "0750"
+  loop: [backup.sh, restore-check.sh]
+
+- name: ECR login for image pulls (token valid 12 h; re-run before long sessions)
+  ansible.builtin.shell: |
+    set -o pipefail
+    aws ecr get-login-password --region {{ qf_region }} | docker login --username AWS --password-stdin {{ qf_ecr_registry }}
+  args: { executable: /bin/bash }
+  changed_when: false
+  no_log: true
+
+- name: Systemd unit
+  ansible.builtin.template:
+    src: qualityflow.service.j2
+    dest: /etc/systemd/system/qualityflow.service
+    mode: "0644"
+  notify: Restart qualityflow
+
+- name: Enable unit
+  ansible.builtin.systemd_service:
+    name: qualityflow
+    enabled: true
+    daemon_reload: true

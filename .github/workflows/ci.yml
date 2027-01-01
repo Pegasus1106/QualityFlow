@@ -1,0 +1,128 @@
+# Pull requests: lint, types, unit/contract, PostgreSQL + Kafka integration, web build/tests, Terraform validate.
+# main: + image build, SBOM, vulnerability scan. No AWS credentials and no paid LLM calls in this workflow.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMG: qualityflow/python:ci
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build Python image from lock file
+        run: docker build -f deploy/docker/python.Dockerfile -t "$IMG" --build-arg QF_CODE_VERSION=${GITHUB_SHA::12} .
+      - name: Lint and types
+        run: docker run --rm -v "$PWD":/app -w /app -u root "$IMG" sh -c "ruff check . && ruff format --check . && mypy"
+      - name: Unit, contract, ML and assistant scenario tests
+        run: docker run --rm -v "$PWD":/app -w /app -u root "$IMG" python -m pytest tests/unit -q --junitxml=reports/unit.xml
+      - name: Start PostgreSQL and Kafka
+        run: |
+          docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.streaming.yaml up -d --wait postgres kafka
+          docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.streaming.yaml up kafka-init
+      - name: Database integration (real RLS, constraints, leases, releases)
+        run: >
+          docker run --rm --network qualityflow_default -e QF_TEST_PG_HOST=postgres -e QF_TEST_PG_PORT=5432
+          -v "$PWD":/app -w /app -u root "$IMG" python -m pytest tests/integration -q -p no:logging --junitxml=reports/integration.xml
+      - name: Kafka delivery semantics
+        run: >
+          docker run --rm --network qualityflow_default -e QF_TEST_PG_HOST=postgres -e QF_TEST_PG_PORT=5432
+          -e QF_TEST_KAFKA=kafka:9092 -v "$PWD":/app -w /app -u root "$IMG"
+          python -m pytest tests/streaming -q -p no:logging --junitxml=reports/streaming.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: python-test-reports, path: reports/ }
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "24.24.0", cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npx vite build
+
+  e2e:
+    needs: [python, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "24.24.0" }
+      - name: Start core stack and seed (fetches AI4I with hash verification)
+        run: |
+          docker compose -f deploy/compose/compose.yaml build
+          docker compose -f deploy/compose/compose.yaml up -d --wait
+          make fetch-data seed-demo IMG=qualityflow/python:dev
+      - name: Smoke and browser journeys
+        run: |
+          make demo-smoke
+          cd apps/web && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npx playwright test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: e2e-results, path: apps/web/test-results/ }
+
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with: { terraform_version: "1.17.3" }
+      - run: terraform fmt -recursive -check infra/terraform
+      - run: |
+          for d in bootstrap demo; do
+            (cd infra/terraform/$d && terraform init -backend=false -input=false && terraform validate)
+          done
+
+  ansible:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: infra/ansible } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          python3 -m venv .venv && . .venv/bin/activate
+          pip install -r requirements-controller.txt ansible-lint==26.11.1
+          ansible-galaxy collection install -r requirements.yml -p ./collections
+          ansible-playbook site.yml --syntax-check -i localhost,
+          ansible-lint --offline site.yml roles || true  # advisory until the AWS milestone (M5) is exercised
+
+  images:
+    if: github.ref == 'refs/heads/main'
+    needs: [python, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose -f deploy/compose/compose.yaml build
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with: { image: "qualityflow/python:dev", format: spdx-json, output-file: sbom-python.spdx.json }
+      - name: Vulnerability scan (blocks on fixable CRITICAL; see docs/security.md for the exception policy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: qualityflow/python:dev
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: sbom, path: sbom-*.json }

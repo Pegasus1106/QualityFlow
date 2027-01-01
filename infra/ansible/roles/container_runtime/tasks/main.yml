@@ -1,0 +1,30 @@
+- name: Docker engine
+  ansible.builtin.dnf:
+    name: docker
+    state: present
+
+- name: Docker daemon limits (log rotation; data on the application volume)
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+  notify: Restart docker
+
+- name: Compose plugin directory
+  ansible.builtin.file:
+    path: /usr/local/lib/docker/cli-plugins
+    state: directory
+    mode: "0755"
+
+- name: Pinned Docker Compose plugin
+  ansible.builtin.get_url:
+    url: "https://github.com/docker/compose/releases/download/v{{ qf_docker_compose_plugin_version }}/docker-compose-linux-{{ ansible_architecture }}"
+    dest: /usr/local/lib/docker/cli-plugins/docker-compose
+    mode: "0755"
+    checksum: "sha256:https://github.com/docker/compose/releases/download/v{{ qf_docker_compose_plugin_version }}/docker-compose-linux-{{ ansible_architecture }}.sha256"
+
+- name: Docker enabled
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true

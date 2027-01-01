@@ -1,0 +1,21 @@
+# Run twice; the second run must report changed=0 (idempotence evidence, doc 06 §3).
+- name: Configure the QualityFlow lab host
+  hosts: env_demo
+  become: true
+  gather_facts: true
+  roles:
+    - base
+    - container_runtime
+    - qualityflow_config
+    - qualityflow_secrets
+    - qualityflow_backup
+  post_tasks:
+    - name: Apply pending restarts before verification
+      ansible.builtin.meta: flush_handlers
+    - name: QualityFlow stack running
+      ansible.builtin.systemd_service:
+        name: qualityflow
+        state: started
+    - name: Verify
+      ansible.builtin.include_role:
+        name: qualityflow_verify

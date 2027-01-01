@@ -1,0 +1,42 @@
+{
+  "counts": {
+    "tenants": {
+      "expected": 2,
+      "restored": 2
+    },
+    "ingest_events": {
+      "expected": 3937,
+      "restored": 3937
+    },
+    "predictions": {
+      "expected": 3933,
+      "restored": 3933
+    },
+    "release_policies": {
+      "expected": 5,
+      "restored": 5
+    },
+    "audit_events": {
+      "expected": 23,
+      "restored": 23
+    },
+    "model_versions": {
+      "expected": 4,
+      "restored": 4
+    }
+  },
+  "mismatches": [],
+  "artifacts": {
+    "verified": 4,
+    "failed": []
+  },
+  "known_prediction": {
+    "stored": 0.5709078208134964,
+    "rescored": 0.5709078208134964,
+    "match": true
+  },
+  "rls_app_path_ok": true,
+  "active_policy_heads": 2,
+  "duration_s": 4.8,
+  "result": "PASS"
+}

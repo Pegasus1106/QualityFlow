@@ -1,0 +1,23 @@
+{
+  "dataset": "AI4I 2020 Predictive Maintenance Dataset",
+  "publisher": "UCI Machine Learning Repository",
+  "landing_page": "https://archive.ics.uci.edu/dataset/601/ai4i",
+  "download_url": "https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip",
+  "doi": "10.24432/C5HS5C",
+  "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+  "attribution": "Matzka, S. (2020). AI4I 2020 Predictive Maintenance Dataset. UCI Machine Learning Repository.",
+  "synthetic": true,
+  "retrieved_at": "2027-01-01",
+  "zip_sha256": "f601f14294bcf190f9d720676b7f0aea46a26cde9ab8ebc7b4f8174d9d26b252",
+  "csv_member": "ai4i2020.csv",
+  "csv_sha256": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e",
+  "csv_rows": 10000,
+  "parser_version": "ai4i-csv-parser/1",
+  "split_protocol": "blocked_source_order_60_20_20/v1",
+  "split_counts_observed": {
+    "train": {"rows": 6000, "positive": 255, "negative": 5745},
+    "validation": {"rows": 2000, "positive": 45, "negative": 1955},
+    "test": {"rows": 2000, "positive": 39, "negative": 1961}
+  },
+  "note": "The CSV is not committed. Run `make fetch-data`; the fetch script verifies both hashes."
+}

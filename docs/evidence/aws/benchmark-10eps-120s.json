@@ -1,0 +1,43 @@
+{
+  "workload": {
+    "offered_rate_per_s": 10.0,
+    "duration_s": 120,
+    "concurrency": 20,
+    "offered": 1200,
+    "actual_offer_seconds": 119.91,
+    "event_bytes_approx": 330
+  },
+  "host": {
+    "platform": "Linux-6.18.65-135.196.amzn2023.x86_64-x86_64-with-glibc2.34",
+    "python": "3.9.25",
+    "note": "Client and stack on the same EC2 host (m7i-flex.large, 2 vCPU, 8 GiB), us-east-1"
+  },
+  "accepted": 1200,
+  "rejected": {},
+  "processed": 1200,
+  "intervention_required": 0,
+  "outstanding_after_wait": 0,
+  "drain_wait_s": 5.9,
+  "api_acceptance_ms": {
+    "p50": 10.293160999935935,
+    "p95": 22.631316000115476,
+    "p99": 28.930338000009215,
+    "mean": 12.790441810831984
+  },
+  "end_to_end_ms": {
+    "p50": 131.719,
+    "p95": 242.234,
+    "p99": 580.586,
+    "max": 1252.567
+  },
+  "delivery_mode": "kafka",
+  "backlog_after": {
+    "pending": 0,
+    "oldest_age_s": 0.0,
+    "level": "ok",
+    "warning_pending": 1000,
+    "stop_pending": 10000,
+    "warning_age_s": 60
+  },
+  "measured_at": "2027-01-01T08:18:24Z"
+}

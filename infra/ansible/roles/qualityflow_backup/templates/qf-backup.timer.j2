@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily QualityFlow backup
+[Timer]
+OnCalendar={{ qf_backup_oncalendar }}
+Persistent=true
+[Install]
+WantedBy=timers.target

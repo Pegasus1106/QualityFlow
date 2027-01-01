@@ -1,0 +1,38 @@
+- name: API readiness
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8000/health/ready
+    status_code: 200
+  register: qf_ready
+  retries: 30
+  delay: 5
+  until: qf_ready.status == 200
+  changed_when: false
+
+- name: Listening sockets
+  ansible.builtin.command: ss -Htlnp
+  register: qf_listeners
+  changed_when: false
+
+- name: No application/broker/database port on a non-loopback address
+  ansible.builtin.assert:
+    that: >-
+      qf_listeners.stdout_lines
+      | select('search', ':(5432|55432|9092|59092|8000|8080|5000|3000|9090)\s')
+      | reject('search', '127\.0\.0\.1|\[::1\]')
+      | list | length == 0
+    fail_msg: "A service is listening on a non-loopback address"
+
+- name: Disk headroom
+  ansible.builtin.assert:
+    that: >-
+      (ansible_mounts | selectattr('mount', 'equalto', qf_data_mount) | map(attribute='size_available') | first | default(0))
+      / (ansible_mounts | selectattr('mount', 'equalto', qf_data_mount) | map(attribute='size_total') | first | default(1))
+      * 100 >= qf_min_free_disk_pct
+    fail_msg: "Less than {{ qf_min_free_disk_pct }}% free on {{ qf_data_mount }}"
+
+- name: Running API image is the release digest
+  ansible.builtin.command: docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.streaming.yaml -f compose.aws.yaml images api --format json
+  args: { chdir: "{{ qf_root }}" }
+  environment: { QF_WEB_PORT: "8080" }
+  register: qf_api_image
+  changed_when: false

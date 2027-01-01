@@ -1,0 +1,5 @@
+bucket       = "qualityflow-tfstate-<account-id>"
+key          = "qualityflow/demo/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true

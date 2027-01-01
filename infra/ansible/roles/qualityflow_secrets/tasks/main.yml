@@ -1,0 +1,29 @@
+# Secrets are read ON THE HOST with its instance identity; values never transit the Ansible
+# controller, the SSM staging bucket, or task output (no_log).
+- name: Secret fetch script
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/qf-fetch-secrets
+    mode: "0750"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      umask 077
+      tmp=$(mktemp)
+      aws ssm get-parameters-by-path --region {{ qf_region }} --path {{ qf_param_path }} --with-decryption \
+        --query 'Parameters[].[Name,Value]' --output text \
+        | awk -F'\t' '{n=$1; sub(".*/","",n); print n"="$2}' > "$tmp"
+      for k in QF_JWT_SECRET QF_POSTGRES_PASSWORD QF_OWNER_PASSWORD QF_APP_PASSWORD QF_WORKER_PASSWORD; do
+        grep -q "^$k=" "$tmp" || { echo "missing parameter $k under {{ qf_param_path }}" >&2; rm -f "$tmp"; exit 1; }
+      done
+      if ! cmp -s "$tmp" {{ qf_root }}/secrets/runtime.env; then
+        install -m 0600 -o root -g {{ qf_user }} "$tmp" {{ qf_root }}/secrets/runtime.env
+        echo changed
+      fi
+      rm -f "$tmp"
+
+- name: Fetch runtime secrets on the host
+  ansible.builtin.command: /usr/local/sbin/qf-fetch-secrets
+  register: qf_secret_fetch
+  changed_when: "'changed' in qf_secret_fetch.stdout"
+  no_log: true
+  notify: Restart qualityflow

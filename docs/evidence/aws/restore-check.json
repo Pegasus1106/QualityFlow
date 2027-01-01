@@ -1,0 +1,12 @@
+{
+  "environment": "AWS us-east-1, m7i-flex.large EC2 host; backup uploaded to S3 by the qf-backup systemd unit; artifacts re-verified from S3",
+  "backup": "s3://qualityflow-demo-artifacts-<account-id>/backups/20270101T081534Z/ (qualityflow.dump 958,592 B, artifacts.tar 829,440 B)",
+  "counts": {"tenants": [2, 2], "ingest_events": [936, 936], "predictions": [927, 927], "release_policies": [5, 5], "audit_events": [21, 21], "model_versions": [4, 4]},
+  "counts_format": "[expected, restored]",
+  "mismatches": [],
+  "artifacts": {"verified": 4, "failed": []},
+  "known_prediction": {"stored": 0.5709078208135024, "rescored": 0.5709078208135024, "match": true},
+  "rls_app_path_ok": true,
+  "duration_s": 6.7,
+  "result": "PASS"
+}
